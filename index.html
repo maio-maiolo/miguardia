@@ -2218,10 +2218,12 @@ async function elegirModo(modo){
   modoGuardado=modo;
   try{ localStorage.setItem(KEY_MODO, modo); }catch(e){}
   if(modo==='cloud'){
-    // Sin auto-login: si no hay sesión, mostrar modal/botón y que el usuario toque 1 sola vez.
+    // Este punto solo se alcanza por toque del usuario o porque ya hay sesión.
+    // Si no hay sesión, el toque SÍ debe abrir el login (no volver al modal en bucle).
+    // Antes hacía cerrar+reabrir el modal, por eso "Ingresar" y "Sincronizar" no hacían nada.
     if(!(await fbEsperarAuth())){
-      modoElegidoEstaSesion=true; cerrarModalSync(); abrirModalSync(true);
-      fbEstado(fbUltimoError ? 'Error Google: '+fbUltimoError : 'Tocá "Ingresar con Google" para continuar.', true); return;
+      fbEstado('Abriendo inicio de sesión con Google…');
+      fbIngresarGoogle(); return;
     }
     mostrarSincronizando('Conectando con tu cuenta de Google y bajando tus datos. Esperá unos segundos.');
     fbEstado('Conectando con Firebase…');
@@ -2241,9 +2243,12 @@ async function elegirModo(modo){
   if(!perfil && !localStorage.getItem('polad_perfil_visto')){ abrirModalInicio(); }
   else { aplicarPerfilAForm(); render(); }
 }
-if($('opSyncCloud')) $('opSyncCloud').onclick=()=>elegirModo('cloud');
+// "Sincronizar con tu cuenta de Gmail" = toque del usuario -> abre login directo si no hay sesión.
+// Antes llamaba a elegirModo('cloud') que, sin sesión, reabría el modal sin loguear.
+// "Ingresar con Google" también debe llamar al login, no a elegirModo (mismo bucle).
+if($('opSyncCloud')) $('opSyncCloud').onclick=()=>{ if(fbInit() && fbAuth.currentUser) elegirModo('cloud'); else fbIngresarGoogle(); };
 if($('opSyncLocal')) $('opSyncLocal').onclick=()=>elegirModo('local');
-if($('btnGoogleSync')) $('btnGoogleSync').onclick=()=>elegirModo('cloud');
+if($('btnGoogleSync')) $('btnGoogleSync').onclick=()=>fbIngresarGoogle();
 if($('btnGooglePopup')) $('btnGooglePopup').onclick=()=>fbIngresarGooglePopup();
 if($('modalSyncInicio')) $('modalSyncInicio').addEventListener('click', e=>{ if(e.target===$('modalSyncInicio')) cerrarModalSync(); });
 // Escape tampoco cierra el modal de modo obligatorio.
