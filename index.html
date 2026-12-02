@@ -1191,7 +1191,7 @@ let diasComisaria = leerJSON(KEY_COMISARIA, []);
 let diasCores = leerJSON(KEY_CORES, []);
 let horariosOrdExtra = leerJSON('misguardias_horarios_ord_extra', {});
 let horariosCoresExtra = leerJSON('misguardias_horarios_cores_extra', {});
-function guardarHorariosExtra(){ try{ localStorage.setItem('misguardias_horarios_ord_extra', JSON.stringify(horariosOrdExtra)); localStorage.setItem('misguardias_horarios_cores_extra', JSON.stringify(horariosCoresExtra)); }catch(e){} }
+function guardarHorariosExtra(){ try{ localStorage.setItem('misguardias_horarios_ord_extra', JSON.stringify(horariosOrdExtra)); localStorage.setItem('misguardias_horarios_cores_extra', JSON.stringify(horariosCoresExtra)); }catch(e){} try{ if(typeof programarGuardadoNube==='function') programarGuardadoNube(); }catch(e){} }
 function horarioOrdDia(f){ const o=horariosOrdExtra[f]; const so=(perfil&&perfil.servicioOrd)||{}; return { ingreso:(o&&o.ingreso)||so.ingreso||(perfil&&perfil.ingreso)||'07:00', salida:(o&&o.salida)||so.salida||(perfil&&perfil.salida)||'19:00', comisaria:(o&&o.comisaria)||so.comisaria||(perfil&&perfil.comisaria)||'' }; }
 function horarioCoresDia(f){ const o=horariosCoresExtra[f]; const sc=(perfil&&perfil.servicioCores)||{}; return { ingreso:(o&&o.ingreso)||sc.ingreso||'07:00', salida:(o&&o.salida)||sc.salida||'19:00', comisaria:(o&&o.comisaria)||sc.comisaria||(perfil&&perfil.comisaria)||'', tipo:(o&&o.tipo)||sc.tipo||'general', valorHora:(o&&o.valorHora)||sc.valorHora||(sc.tipo==='especial'?1800:1200) }; }
 function esComisaria(f){ return diasComisaria.includes(f); }
@@ -2131,7 +2131,7 @@ function datosParaNube(){
   const ts=new Date().toISOString();
   try{ localStorage.setItem(KEY_ACTUALIZADO, ts); }catch(e){}
   let _av=null,_co=null; try{ _av=JSON.parse(localStorage.getItem('polad_avanzado_habitual')||'null'); }catch(e){} try{ _co=JSON.parse(localStorage.getItem('polad_cores_habitual')||'null'); }catch(e){}
-  return { perfil: perfil||null, servicios: servicios||[], diasComisaria: diasComisaria||[], diasCores: diasCores||[], cerrados: cerrados||[], actualizado: ts, avanzadoHabitual:_av, coresHabitual:_co, eliminadosOrd: eliminadosOrd||[], eliminadosCores: eliminadosCores||[], eliminadosServicios: eliminadosServicios||[] };
+  return { perfil: perfil||null, servicios: servicios||[], diasComisaria: diasComisaria||[], diasCores: diasCores||[], cerrados: cerrados||[], actualizado: ts, avanzadoHabitual:_av, coresHabitual:_co, eliminadosOrd: eliminadosOrd||[], eliminadosCores: eliminadosCores||[], eliminadosServicios: eliminadosServicios||[], horariosOrdExtra: horariosOrdExtra||{}, horariosCoresExtra: horariosCoresExtra||{} };
 }
 function nubeEsMasNueva(tsNube){
   if(!tsNube) return false;
@@ -2154,6 +2154,8 @@ function aplicarDatosNube(d){
     if(Array.isArray(d.diasComisaria)) diasComisaria=[...d.diasComisaria];
     if(Array.isArray(d.diasCores)) diasCores=[...d.diasCores];
     if(Array.isArray(d.cerrados)) cerrados=[...d.cerrados];
+    if(d.horariosOrdExtra && typeof d.horariosOrdExtra==='object') horariosOrdExtra={...d.horariosOrdExtra};
+    if(d.horariosCoresExtra && typeof d.horariosCoresExtra==='object') horariosCoresExtra={...d.horariosCoresExtra};
     aplicarEliminados();
     try{
       localStorage.setItem(KEY_PERFIL, JSON.stringify(perfil));
@@ -2164,6 +2166,7 @@ function aplicarDatosNube(d){
       if(d.actualizado) localStorage.setItem(KEY_ACTUALIZADO, d.actualizado);
       if(d.avanzadoHabitual) localStorage.setItem('polad_avanzado_habitual', JSON.stringify(d.avanzadoHabitual));
       if(d.coresHabitual) localStorage.setItem('polad_cores_habitual', JSON.stringify(d.coresHabitual));
+      try{ guardarHorariosExtra(); }catch(e){}
     }catch(e){}
     return;
   }
@@ -2175,6 +2178,9 @@ function aplicarDatosNube(d){
     try{ if(d.avanzadoHabitual && !localStorage.getItem('polad_avanzado_habitual')) localStorage.setItem('polad_avanzado_habitual', JSON.stringify(d.avanzadoHabitual)); }catch(e){}
     try{ if(d.coresHabitual && !localStorage.getItem('polad_cores_habitual')) localStorage.setItem('polad_cores_habitual', JSON.stringify(d.coresHabitual)); }catch(e){}
   }
+  if(d.horariosOrdExtra && typeof d.horariosOrdExtra==='object') Object.keys(d.horariosOrdExtra).forEach(k=>{ if(!horariosOrdExtra[k]) horariosOrdExtra[k]=d.horariosOrdExtra[k]; });
+  if(d.horariosCoresExtra && typeof d.horariosCoresExtra==='object') Object.keys(d.horariosCoresExtra).forEach(k=>{ if(!horariosCoresExtra[k]) horariosCoresExtra[k]=d.horariosCoresExtra[k]; });
+  try{ guardarHorariosExtra(); }catch(e){}
   if(Array.isArray(d.servicios)){
     // Fix telefono: si en este dispositivo no hay servicios y la nube si trae, usar la nube tal cual
     // (antes solo se agregaban y, si ya habia un perfil local, quedaba la vista vacia/vieja).
